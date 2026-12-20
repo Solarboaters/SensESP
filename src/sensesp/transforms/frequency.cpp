@@ -12,7 +12,10 @@ Frequency::Frequency(float multiplier, const String& config_path)
 }
 
 void Frequency::set(const int& input) {
-  unsigned long const cur_millis = millis();
+  set_at(input, millis());
+}
+
+void Frequency::set_at(const int& input, unsigned long cur_millis) {
   if (first_call_) {
     first_call_ = false;
     last_update_ = cur_millis;

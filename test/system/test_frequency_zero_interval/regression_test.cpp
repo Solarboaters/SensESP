@@ -6,33 +6,52 @@
 
 using namespace sensesp;
 
+class TestFrequency : public Frequency {
+ public:
+  using Frequency::set_at;
+};
+
 void test_same_tick_inputs_are_accumulated() {
-  Frequency frequency(1);
+  TestFrequency frequency;
   int notifications = 0;
   frequency.attach([&]() { ++notifications; });
-  frequency.set(0);
-  unsigned long start = millis();
-  while (millis() == start) {
-    delay(1);
-  }
-  // Start a fresh measurement interval, then submit another count immediately.
-  const unsigned long sample_started = millis();
-  frequency.set(2);
-  int before = notifications;
-  frequency.set(3);
-  TEST_ASSERT_EQUAL_INT(before, notifications);
-  delay(10);
-  const unsigned long sample_duration = millis() - sample_started;
-  frequency.set(0);
-  TEST_ASSERT_TRUE(std::isfinite(frequency.get()));
-  TEST_ASSERT_FLOAT_WITHIN(0.5, 3, frequency.get() * sample_duration / 1000.0);
+
+  frequency.set_at(9, 1000);  // Establish the baseline only.
+  frequency.set_at(2, 1000);
+  frequency.set_at(3, 1000);
+  TEST_ASSERT_EQUAL_INT(0, notifications);
+
+  frequency.set_at(1, 2000);
+  TEST_ASSERT_EQUAL_INT(1, notifications);
+  TEST_ASSERT_EQUAL_FLOAT(6.0f, frequency.get());
+
+  frequency.set_at(0, 3000);
+  TEST_ASSERT_EQUAL_INT(2, notifications);
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, frequency.get());
 }
+
+void test_adjacent_ticks_emit_separately() {
+  TestFrequency frequency;
+  int notifications = 0;
+  frequency.attach([&]() { ++notifications; });
+
+  frequency.set_at(0, 1000);
+  frequency.set_at(2, 1001);
+  TEST_ASSERT_EQUAL_INT(1, notifications);
+  TEST_ASSERT_EQUAL_FLOAT(2000.0f, frequency.get());
+
+  frequency.set_at(3, 1002);
+  TEST_ASSERT_EQUAL_INT(2, notifications);
+  TEST_ASSERT_EQUAL_FLOAT(3000.0f, frequency.get());
+}
+
 void setUp() {}
 void tearDown() {}
 void setup() {
   delay(2000);
   UNITY_BEGIN();
   RUN_TEST(test_same_tick_inputs_are_accumulated);
+  RUN_TEST(test_adjacent_ticks_emit_separately);
   UNITY_END();
 }
 void loop() {}

@@ -26,6 +26,9 @@ class Frequency : public Transform<int, float> {
   virtual bool to_json(JsonObject& root) override;
   virtual bool from_json(const JsonObject& config) override;
 
+ protected:
+  void set_at(const int& input, unsigned long cur_millis);
+
  private:
   float multiplier_;
   int ticks_ = 0;
