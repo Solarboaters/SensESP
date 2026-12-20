@@ -20,14 +20,17 @@ bool VoltageMultiplier::to_json(JsonObject& root) {
 };
 
 bool VoltageMultiplier::from_json(const JsonObject& config) {
-  String const expected[] = {"R1", "R2"};
-  for (auto str : expected) {
-    if (!config[str].is<JsonVariant>()) {
-      return false;
-    }
+  const JsonVariantConst r1 = config["R1"];
+  const JsonVariantConst r2 = config["R2"];
+  const uint16_t value1 = r1.as<uint16_t>();
+  const uint16_t value2 = r2.as<uint16_t>();
+  // Check both values before changing either resistor.
+  if (!r1.is<double>() || !r2.is<double>() ||
+      r1.as<double>() != value1 || r2.as<double>() != value2 || value2 == 0) {
+    return false;
   }
-  R1_ = config["R1"];
-  R2_ = config["R2"];
+  R1_ = value1;
+  R2_ = value2;
   return true;
 }
 
